@@ -1,7 +1,11 @@
 # About MySQL Layer for Ask Nicely
 We use this repo to build the MySQL Lambda Layer for our Ask Nicely Lambda app.
 
-At the moment this is locked to version `MySQL 8.0.33`.
+At the moment this is locked to version `MySQL 8.0.33`. Both amd64
+(`make mysql`) and arm64 (`make mysql-arm64`) layers can be built from
+the same Dockerfile via `docker build --platform`. Bumping to 8.4 will
+wait for the AL2023 base-image migration — 8.4 needs GCC 10+, and AL2
+ships GCC 7.
 ## Prerequisites
 Running `gcc -v` in your CLI should at least return something. If not you would have to install Xcode + some CLI tools.
 

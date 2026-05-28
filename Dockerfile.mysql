@@ -1,4 +1,6 @@
-FROM amd64/amazonlinux:2
+# Multi-arch base — caller picks via `docker build --platform linux/<arch>`.
+# amd64 and arm64 manifests both publish under the plain `amazonlinux:2` tag.
+FROM amazonlinux:2
 
 WORKDIR /root
 
@@ -8,8 +10,16 @@ RUN yum -y update && yum install -y cmake3 make gcc-c++ ncurses-devel openssl11 
 
 RUN wget -q https://dev.mysql.com/get/Downloads/MySQL-8.0/mysql-${VERSION}.tar.gz
 
+# MySQL 8.0.33 pins boost 1.77.0 (DOWNLOAD_BOOST_VERSION in cmake/boost.cmake).
+# The historical CMake auto-download URL (boostorg.jfrog.io) now returns a
+# corrupted bz2, so pre-fetch from archives.boost.io and point WITH_BOOST
+# at the pre-existing tarball — CMake skips its download step entirely.
+RUN mkdir -p /root/boost && \
+    wget -q -O /root/boost/boost_1_77_0.tar.bz2 \
+        https://archives.boost.io/release/1.77.0/source/boost_1_77_0.tar.bz2
+
 RUN tar xzf mysql-${VERSION}.tar.gz
-RUN cd mysql-${VERSION}; mkdir build; cd build; cmake3 .. -DCMAKE_INSTALL_PREFIX=/opt -DWITHOUT_SERVER=ON -DDOWNLOAD_BOOST=ON -DWITH_BOOST=/root/boost && make install
+RUN cd mysql-${VERSION}; mkdir build; cd build; cmake3 .. -DCMAKE_INSTALL_PREFIX=/opt -DWITHOUT_SERVER=ON -DWITH_BOOST=/root/boost && make install
 
 RUN cp /usr/lib64/libncurses.so.6 /usr/lib64/libtinfo.so.6 /usr/lib64/libssl.so.1.1 /usr/lib64/libcrypto.so.1.1 /opt/lib/
 RUN cd /opt; strip bin/* lib/*; rm lib/*.a;
